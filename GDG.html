@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexyra - Diagnose, Price, Repair</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --secondary-color: #ff8c1a;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --dark-color: #333;
+            --light-color: #f5f7fa;
+            --text-color: #333;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --border-radius: 15px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--light-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            transition: all 0.3s;
+        }
+
+        body.rtl {
+            direction: rtl;
+            font-family: 'Segoe UI', 'Cairo', Tahoma, sans-serif;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        .language-switcher {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1002;
+            background: white;
+            border-radius: 25px;
+            box-shadow: var(--shadow);
+            padding: 8px 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .lang-btn {
+            background: none;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .lang-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #0d47a1 100%);
+            color: white;
+            padding: 1.2rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-img {
+            height: 45px;
+            width: auto;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-name {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: white;
+            line-height: 1.2;
+        }
+
+        .brand-tagline {
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 10px;
+        }
+
+        .main-nav ul {
+            display: flex;
+            list-style: none;
+            gap: 30px;
+            margin: 0;
+        }
+
+        .main-nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .main-nav a:hover {
+            color: var(--secondary-color);
+        }
+
+        .main-nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--secondary-color);
+            transition: width 0.3s;
+        }
+
+        .main-nav a:hover::after {
+            width: 100%;
+        }
+
+        body.rtl .main-nav a::after {
+            left: auto;
+            right: 0;
+        }
+
+        .cart-icon-container {
+            position: relative;
+            cursor: pointer;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+
+        .cart-icon-container:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .cart-icon {
+            font-size: 1.3rem;
+            color: white;
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        body.rtl .cart-count {
+            right: auto;
+            left: -8px;
+        }
+
+        .cta-button {
+            background: var(--secondary-color);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(255,140,26,0.3);
+        }
+
+        .cta-button:hover {
+            background: #e07a00;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(255,140,26,0.4);
+        }
+
+        .hero {
+            padding: 4rem 0;
+            text-align: center;
+            background: linear-gradient(135deg, #f0f7ff 0%, #e3f2fd 100%);
+            border-radius: 0 0 30px 30px;
+            margin-bottom: 3rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            font-weight: 800;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            color: #555;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary, .btn-secondary {
+            padding: 15px 35px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        .btn-primary:hover, .btn-secondary:hover {
+            transform: translateY(-3px);
+        }
+
+        .steps {
+            padding: 5rem 0;
+            background: white;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: var(--dark-color);
+        }
+
+        .steps-container {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .step {
+            flex: 1;
+            min-width: 300px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 2.5rem;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+
+        .step:hover {
+            transform: translateY(-10px);
+        }
+
+        .step-icon {
+            background: #cce5ff;
+            color: var(--primary-color);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2rem;
+        }
+
+        .step h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--dark-color);
+        }
+
+        .chat-section {
+            padding: 5rem 0;
+            background: #f0f8ff;
+        }
+
+        .chat-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            align-items: flex-start;
+        }
+
+        .chat-interface, .diagnosis-report {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        .chat-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px 10px 0 0;
+            margin: -2rem -2rem 1.5rem -2rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            margin-bottom: 1.5rem;
+            padding-right: 10px;
+        }
+
+        body.rtl .chat-messages {
+            padding-right: 0;
+            padding-left: 10px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 18px;
+            margin-bottom: 15px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .user-message {
+            background: #e6f2ff;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot-message {
+            background: #f0f0f0;
+            margin-right: auto;
+            border-bottom-left-radius: 5px;
+        }
+
+        body.rtl .user-message {
+            margin-left: 0;
+            margin-right: auto;
+            border-bottom-right-radius: 0;
+            border-bottom-left-radius: 5px;
+        }
+
+        body.rtl .bot-message {
+            margin-right: 0;
+            margin-left: auto;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 5px;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 50px;
+            font-size: 1rem;
+        }
+
+        .chat-input button {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .chat-input button:hover {
+            background: #e07a00;
+        }
+
+        .marketplace-section {
+            padding: 5rem 0;
+            background: white;
+        }
+
+        .marketplace-header {
+            background: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 0 0 var(--border-radius) var(--border-radius);
+        }
+
+        .marketplace-title {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .marketplace-title h2 {
+            font-size: 2.2rem;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .marketplace-title p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .marketplace-tags {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .tag {
+            background: #f0f7ff;
+            color: var(--primary-color);
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tag:hover, .tag.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-color: var(--secondary-color);
+        }
+
+        .product-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: var(--secondary-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            z-index: 2;
+        }
+
+        body.rtl .product-badge {
+            left: auto;
+            right: 10px;
+        }
+
+        .product-image-container {
+            height: 200px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .product-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .product-card:hover .product-image {
+            transform: scale(1.05);
+        }
+
+        .product-info {
+            padding: 20px;
+        }
+
+        .product-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+            height: 40px;
+            overflow: hidden;
+            line-height: 1.3;
+        }
+
+        .product-rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .stars {
+            color: var(--warning-color);
+        }
+
+        .rating-count {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .product-price {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .current-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .original-price {
+            font-size: 1rem;
+            color: #999;
+            text-decoration: line-through;
+        }
+
+        .discount {
+            color: var(--success-color);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .product-features {
+            list-style: none;
+            margin: 15px 0;
+            padding: 0;
+        }
+
+        .product-features li {
+            padding: 3px 0;
+            color: #555;
+            font-size: 0.9rem;
+            position: relative;
+            padding-left: 15px;
+        }
+
+        body.rtl .product-features li {
+            padding-left: 0;
+            padding-right: 15px;
+        }
+
+        .product-features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--success-color);
+        }
+
+        body.rtl .product-features li:before {
+            left: auto;
+            right: 0;
+        }
+
+        .add-to-cart-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .add-to-cart-btn:hover {
+            background: #e07a00;
+        }
+
+        .technicians-section {
+            padding: 5rem 0;
+            background: #f0f8ff;
+        }
+
+        .technicians-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .technician-card {
+            background: white;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            border: 1px solid #eee;
+            transition: all 0.3s;
+        }
+
+        .technician-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+        }
+
+        .technician-header {
+            padding: 25px;
+            text-align: center;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #0d47a1 100%);
+            color: white;
+            position: relative;
+        }
+
+        .technician-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--success-color);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        body.rtl .technician-badge {
+            right: auto;
+            left: 15px;
+        }
+
+        .technician-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid white;
+            margin: 0 auto 15px;
+            overflow: hidden;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+
+        .technician-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .technician-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .technician-title {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .technician-rating {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .rating-value {
+            font-weight: 600;
+            margin-right: 5px;
+        }
+
+        body.rtl .rating-value {
+            margin-right: 0;
+            margin-left: 5px;
+        }
+
+        .technician-details {
+            padding: 25px;
+        }
+
+        .technician-specialties {
+            margin-bottom: 20px;
+        }
+
+        .specialty-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+            font-size: 1.1rem;
+        }
+
+        .specialty-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .specialty-tag {
+            background: #f0f7ff;
+            color: var(--primary-color);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+        }
+
+        .technician-info {
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        body.rtl .info-item {
+            flex-direction: row-reverse;
+        }
+
+        .technician-reviews {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .review-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .review-item:last-child {
+            border-bottom: none;
+        }
+
+        .review-text {
+            font-size: 0.9rem;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .book-technician-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+            font-size: 1rem;
+        }
+
+        .book-technician-btn:hover {
+            background: #e07a00;
+        }
+
+        .map-section {
+            padding: 5rem 0;
+            background: white;
+        }
+
+        .map-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            align-items: stretch;
+        }
+
+        .map-wrapper {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            height: 500px;
+        }
+
+        #techniciansMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .technicians-list {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .technician-item {
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .technician-item:hover {
+            border-color: var(--primary-color);
+            transform: translateX(-5px);
+        }
+
+        body.rtl .technician-item:hover {
+            transform: translateX(5px);
+        }
+
+        .technician-item.active {
+            border-color: var(--primary-color);
+            background: #f0f7ff;
+        }
+
+        .cart-modal {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            width: 380px;
+            max-height: 500px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: none;
+            overflow: hidden;
+        }
+
+        body.rtl .cart-modal {
+            right: auto;
+            left: 20px;
+        }
+
+        .cart-modal.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            z-index: 1001;
+            font-weight: 600;
+            animation: slideInRight 0.3s ease;
+        }
+
+        body.rtl .notification {
+            right: auto;
+            left: 20px;
+            animation: slideInLeft 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        footer {
+            background: var(--dark-color);
+            color: white;
+            padding: 3rem 0 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 30px;
+            margin-bottom: 2rem;
+        }
+
+        .footer-column {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .footer-column h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            color: #00c6ff;
+        }
+
+        .footer-column ul {
+            list-style: none;
+        }
+
+        .footer-column ul li {
+            margin-bottom: 10px;
+        }
+
+        .footer-column ul li a {
+            color: #ddd;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-column ul li a:hover {
+            color: #00c6ff;
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 1.5rem;
+            border-top: 1px solid #444;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .header-top {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .main-nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px;
+            }
+            
+            .products-grid, .technicians-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+            
+            .cart-modal {
+                width: 90%;
+                right: 5%;
+            }
+            
+            body.rtl .cart-modal {
+                right: auto;
+                left: 5%;
+            }
+            
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            
+            .section-title {
+                font-size: 2rem;
+            }
+            
+            .map-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="language-switcher">
+        <button class="lang-btn active" onclick="switchLanguage('en')">English</button>
+        <button class="lang-btn" onclick="switchLanguage('ar')">العربية</button>
+    </div>
+
+    <header>
+        <div class="container">
+            <div class="header-top">
+                <div class="brand-section">
+                    <!-- تم إزالة اللوجو القديم -->
+                    <div class="brand-text">
+                        <div class="brand-name" id="brandName">Nexyra</div>
+                        <div class="brand-tagline" id="brandTagline">Expert Appliance Repair & Parts</div>
+                    </div>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="cart-icon-container" id="cartIcon">
+                        <i class="fas fa-shopping-cart cart-icon"></i>
+                        <span class="cart-count" id="cartCount">0</span>
+                    </div>
+                    <a href="#marketplace" class="cta-button" id="shopNowBtn">Shop Now</a>
+                </div>
+            </div>
+            
+            <div class="header-nav">
+                <nav class="main-nav">
+                    <ul>
+                        <li><a href="#home" id="navHome">Home</a></li>
+                        <li><a href="#diagnosis" id="navDiagnosis">Diagnosis</a></li>
+                        <li><a href="#marketplace" id="navMarketplace">Parts Store</a></li>
+                        <li><a href="#technicians" id="navTechnicians">Technicians</a></li>
+                        <li><a href="#map" id="navMap">Find Techs</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="cart-modal" id="cartModal">
+        <div style="background:#1a73e8;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;font-size:1.2rem;"><i class="fas fa-shopping-cart"></i> <span id="cartTitle">Shopping Cart</span></h3>
+            <button class="close-cart" id="closeCart" style="background:none;border:none;color:white;font-size:1.5rem;cursor:pointer;">&times;</button>
+        </div>
+        <div class="cart-items" id="cartItems">
+            <div style="text-align:center;padding:40px 20px;color:#777;">
+                <i class="fas fa-shopping-cart" style="font-size:3rem;margin-bottom:15px;opacity:0.3;"></i>
+                <p id="emptyCartMsg">Your cart is empty</p>
+            </div>
+        </div>
+        <div style="padding:20px;background:#f8f9fa;border-top:2px solid #eee;display:none;" id="cartTotal">
+            <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:1.3rem;margin-bottom:20px;">
+                <span id="totalLabel">Total:</span>
+                <span id="totalAmount">0 EGP</span>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button onclick="clearCart()" style="flex:1;padding:12px;border:none;border-radius:8px;font-weight:600;cursor:pointer;background:#f8f9fa;color:#333;border:1px solid #ddd;" id="clearCartBtn">Clear Cart</button>
+                <button onclick="checkout()" style="flex:1;padding:12px;border:none;border-radius:8px;font-weight:600;cursor:pointer;background:#1a73e8;color:white;" id="checkoutBtn">Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <section class="hero" id="home">
+        <div class="container">
+            <h1 id="heroTitle">Diagnose, Price, Repair — All in One Place</h1>
+            <p id="heroDescription">Get Accurate Diagnosis, Fair Prices, and Trusted Technicians for Your Home Repairs.</p>
+            <div class="hero-buttons">
+                <button class="btn-primary" onclick="scrollToSection('diagnosis')" id="diagnosisBtn">Get a Diagnosis</button>
+                <button class="btn-secondary" onclick="scrollToSection('marketplace')" id="browseBtn">Browse Parts</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="steps">
+        <div class="container">
+            <h2 class="section-title" id="howItWorks">How Nexyra Works</h2>
+            <div class="steps-container">
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-camera"></i></div>
+                    <h3 id="step1Title">1. Diagnose the Problem</h3>
+                    <p id="step1Desc">Upload a photo or describe the issue. Get an expert report instantly.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-shopping-cart"></i></div>
+                    <h3 id="step2Title">2. Compare & Buy Parts</h3>
+                    <p id="step2Desc">Find the right parts at the best prices in our marketplace.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-user-tie"></i></div>
+                    <h3 id="step3Title">3. Book a Technician</h3>
+                    <p id="step3Desc">Hire a trusted pro to fix it for you.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="chat-section" id="diagnosis">
+        <div class="container">
+            <h2 class="section-title" id="chatTitle">Smart Chat Diagnosis</h2>
+            <div class="chat-container">
+                <div class="chat-interface">
+                    <div class="chat-header" id="assistantTitle">Nexyra Assistant</div>
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message bot-message" id="welcomeMessage">Hello! I'm your Nexyra assistant. What seems to be the problem with your appliance?</div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Describe your problem...">
+                        <button id="sendMessage"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+                <div class="diagnosis-report">
+                    <div class="report-header" id="reportTitle">Diagnosis Report</div>
+                    <div class="report-item">
+                        <div class="report-label" id="issueLabel">Issue</div>
+                        <div class="report-value" id="issueValue">Not diagnosed yet</div>
+                    </div>
+                    <div class="report-item">
+                        <div class="report-label" id="partLabel">Recommended Part</div>
+                        <div class="report-value" id="partValue">-</div>
+                    </div>
+                    <div class="report-item">
+                        <div class="report-label" id="costLabel">Estimated Cost</div>
+                        <div class="report-value" id="costValue">-</div>
+                    </div>
+                    <div class="report-item">
+                        <div class="report-label" id="tipsLabel">Repair Tips</div>
+                        <div class="report-value" id="tipsValue">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="marketplace-section" id="marketplace">
+        <div class="marketplace-header">
+            <div class="container">
+                <div class="marketplace-title">
+                    <h2 id="storeTitle">Nexyra Parts Store</h2>
+                    <p id="storeDescription">Original Spare Parts with Warranty | Fast Delivery | Competitive Prices</p>
+                </div>
+                <div class="marketplace-tags">
+                    <span class="tag active" onclick="filterProducts('all')" id="tagAll">All Parts</span>
+                    <span class="tag" onclick="filterProducts('kitchen')" id="tagKitchen">Kitchen Appliances</span>
+                    <span class="tag" onclick="filterProducts('laundry')" id="tagLaundry">Laundry</span>
+                    <span class="tag" onclick="filterProducts('ac')" id="tagAC">Air Conditioners</span>
+                    <span class="tag" onclick="filterProducts('refrigerator')" id="tagRefrigerator">Refrigerators</span>
+                    <span class="tag" onclick="filterProducts('popular')" id="tagPopular">Popular</span>
+                    <span class="tag" onclick="filterProducts('discount')" id="tagDiscount">On Sale</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="container">
+            <div class="products-grid" id="productsGrid"></div>
+        </div>
+    </section>
+
+    <section class="technicians-section" id="technicians">
+        <div class="container">
+            <h2 class="section-title" id="techTitle">Certified Technicians</h2>
+            <p style="text-align:center;margin-bottom:2rem;color:#666;font-size:1.1rem;" id="techDescription">Highly rated technicians with verified reviews</p>
+            <div class="technicians-grid" id="techniciansGrid"></div>
+        </div>
+    </section>
+
+    <section class="map-section" id="map">
+        <div class="container">
+            <h2 class="section-title" id="mapTitle">Find Technicians Near You</h2>
+            <div class="map-container">
+                <div class="map-wrapper">
+                    <div id="techniciansMap"></div>
+                </div>
+                <div class="technicians-list" id="techniciansList">
+                    <h3 style="margin-bottom:20px;" id="availableTechs">Available Technicians</h3>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3 id="footerNexyra">Nexyra</h3>
+                    <p id="footerDescription">Your trusted partner for home appliance repairs. We provide accurate diagnosis, fair prices, and certified technicians.</p>
+                </div>
+                <div class="footer-column">
+                    <h3 id="footerQuickLinks">Quick Links</h3>
+                    <ul>
+                        <li><a href="#home" id="footerHome">Home</a></li>
+                        <li><a href="#diagnosis" id="footerDiagnosis">Diagnosis</a></li>
+                        <li><a href="#marketplace" id="footerMarketplace">Marketplace</a></li>
+                        <li><a href="#technicians" id="footerTechnicians">Technicians</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3 id="footerContact">Contact Us</h3>
+                    <ul>
+                        <li><i class="fas fa-phone"></i> +1 (555) 123-4567</li>
+                        <li><i class="fas fa-envelope"></i> support@nexyra.com</li>
+                        <li><i class="fas fa-map-marker-alt"></i> 123 Repair St, Tech City</li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3 id="footerFollow">Follow Us</h3>
+                    <ul>
+                        <li><a href="#"><i class="fab fa-facebook"></i> Facebook</a></li>
+                        <li><a href="#"><i class="fab fa-twitter"></i> Twitter</a></li>
+                        <li><a href="#"><i class="fab fa-instagram"></i> Instagram</a></li>
+                        <li><a href="#"><i class="fab fa-linkedin"></i> LinkedIn</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <span id="copyright">&copy; 2023 Nexyra. All rights reserved.</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const translations = {
+            en: {
+                brandName: "Nexyra",
+                brandTagline: "Expert Appliance Repair & Parts",
+                shopNowBtn: "Shop Now",
+                navHome: "Home",
+                navDiagnosis: "Diagnosis",
+                navMarketplace: "Parts Store",
+                navTechnicians: "Technicians",
+                navMap: "Find Techs",
+                heroTitle: "Diagnose, Price, Repair — All in One Place",
+                heroDescription: "Get Accurate Diagnosis, Fair Prices, and Trusted Technicians for Your Home Repairs.",
+                diagnosisBtn: "Get a Diagnosis",
+                browseBtn: "Browse Parts",
+                howItWorks: "How Nexyra Works",
+                step1Title: "1. Diagnose the Problem",
+                step1Desc: "Upload a photo or describe the issue. Get an expert report instantly.",
+                step2Title: "2. Compare & Buy Parts",
+                step2Desc: "Find the right parts at the best prices in our marketplace.",
+                step3Title: "3. Book a Technician",
+                step3Desc: "Hire a trusted pro to fix it for you.",
+                chatTitle: "Smart Chat Diagnosis",
+                assistantTitle: "Nexyra Assistant",
+                welcomeMessage: "Hello! I'm your Nexyra assistant. What seems to be the problem with your appliance?",
+                reportTitle: "Diagnosis Report",
+                issueLabel: "Issue",
+                partLabel: "Recommended Part",
+                costLabel: "Estimated Cost",
+                tipsLabel: "Repair Tips",
+                storeTitle: "Nexyra Parts Store",
+                storeDescription: "Original Spare Parts with Warranty | Fast Delivery | Competitive Prices",
+                tagAll: "All Parts",
+                tagKitchen: "Kitchen Appliances",
+                tagLaundry: "Laundry",
+                tagAC: "Air Conditioners",
+                tagRefrigerator: "Refrigerators",
+                tagPopular: "Popular",
+                tagDiscount: "On Sale",
+                techTitle: "Certified Technicians",
+                techDescription: "Highly rated technicians with verified reviews",
+                mapTitle: "Find Technicians Near You",
+                availableTechs: "Available Technicians",
+                cartTitle: "Shopping Cart",
+                emptyCartMsg: "Your cart is empty",
+                totalLabel: "Total:",
+                clearCartBtn: "Clear Cart",
+                checkoutBtn: "Checkout",
+                footerNexyra: "Nexyra",
+                footerDescription: "Your trusted partner for home appliance repairs.",
+                footerQuickLinks: "Quick Links",
+                footerHome: "Home",
+                footerDiagnosis: "Diagnosis",
+                footerMarketplace: "Marketplace",
+                footerTechnicians: "Technicians",
+                footerContact: "Contact Us",
+                footerFollow: "Follow Us",
+                copyright: "© 2023 Nexyra. All rights reserved."
+            },
+            ar: {
+                brandName: "نيكسيرا",
+                brandTagline: "تصليح الأجهزة المنزلية وقطع الغيار",
+                shopNowBtn: "تسوق الآن",
+                navHome: "الرئيسية",
+                navDiagnosis: "التشخيص",
+                navMarketplace: "متجر القطع",
+                navTechnicians: "الصنايعية",
+                navMap: "البحث عن فنيين",
+                heroTitle: "تشخيص، تسعير، إصلاح — كل شيء في مكان واحد",
+                heroDescription: "احصل على تشخيص دقيق، أسعار عادلة، وفنيين موثوقين لإصلاح أجهزتك المنزلية.",
+                diagnosisBtn: "احصل على تشخيص",
+                browseBtn: "تصفح القطع",
+                howItWorks: "كيف يعمل نيكسيرا",
+                step1Title: "1. تشخيص المشكلة",
+                step1Desc: "قم برفع صورة أو اشرح المشكلة. احصل على تقرير خبير على الفور.",
+                step2Title: "2. مقارنة وشراء القطع",
+                step2Desc: "ابحث عن القطع المناسبة بأفضل الأسعار في متجرنا.",
+                step3Title: "3. حجز فني",
+                step3Desc: "استأجر فني موثوق لإصلاح الجهاز لك.",
+                chatTitle: "تشخيص ذكي بالدردشة",
+                assistantTitle: "مساعد نيكسيرا",
+                welcomeMessage: "مرحباً! أنا مساعد نيكسيرا. ما هي المشكلة التي تواجهها مع جهازك؟",
+                reportTitle: "تقرير التشخيص",
+                issueLabel: "المشكلة",
+                partLabel: "القطعة الموصى بها",
+                costLabel: "التكلفة المتوقعة",
+                tipsLabel: "نصائح الإصلاح",
+                storeTitle: "متجر قطع غيار نيكسيرا",
+                storeDescription: "قطع غيار أصلية مع ضمان | توصيل سريع | أسعار منافسة",
+                tagAll: "جميع القطع",
+                tagKitchen: "أجهزة المطبخ",
+                tagLaundry: "الغسالات",
+                tagAC: "مكيفات الهواء",
+                tagRefrigerator: "الثلاجات",
+                tagPopular: "الأكثر مبيعاً",
+                tagDiscount: "عروض",
+                techTitle: "فنيون معتمدون",
+                techDescription: "فنيون ذوو تقييم عالي مع تقييمات موثقة",
+                mapTitle: "ابحث عن فنيين بالقرب منك",
+                availableTechs: "الفنيون المتاحون",
+                cartTitle: "سلة التسوق",
+                emptyCartMsg: "سلة التسوق فارغة",
+                totalLabel: "المجموع:",
+                clearCartBtn: "تفريغ السلة",
+                checkoutBtn: "إتمام الشراء",
+                footerNexyra: "نيكسيرا",
+                footerDescription: "شريكك الموثوق في تصليح الأجهزة المنزلية.",
+                footerQuickLinks: "روابط سريعة",
+                footerHome: "الرئيسية",
+                footerDiagnosis: "التشخيص",
+                footerMarketplace: "المتجر",
+                footerTechnicians: "الصنايعية",
+                footerContact: "اتصل بنا",
+                footerFollow: "تابعنا",
+                copyright: "© 2023 نيكسيرا. جميع الحقوق محفوظة."
+            }
+        };
+
+        let currentLanguage = 'en';
+
+        function switchLanguage(lang) {
+            currentLanguage = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.lang-btn[onclick="switchLanguage('${lang}')"]`).classList.add('active');
+            
+            if (lang === 'ar') {
+                document.body.classList.add('rtl');
+            } else {
+                document.body.classList.remove('rtl');
+            }
+            
+            Object.keys(translations[lang]).forEach(key => {
+                const elements = document.querySelectorAll(`[id="${key}"]`);
+                elements.forEach(element => {
+                    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                        element.placeholder = translations[lang][key];
+                    } else {
+                        element.textContent = translations[lang][key];
+                    }
+                });
+            });
+            
+            loadProducts();
+            loadTechnicians();
+        }
+
+        let cart = [];
+        
+        function initCart() {
+            const savedCart = localStorage.getItem('nexyraCart');
+            if (savedCart) {
+                cart = JSON.parse(savedCart);
+                updateCartCount();
+            }
+        }
+        
+        function updateCartCount() {
+            const cartCount = document.getElementById('cartCount');
+            const count = cart.length;
+            cartCount.textContent = count;
+            cartCount.style.display = count > 0 ? 'flex' : 'none';
+        }
+        
+        function addToCart(name, price, image) {
+            const item = {
+                id: Date.now(),
+                name: name,
+                price: price,
+                image: image,
+                quantity: 1
+            };
+            
+            cart.push(item);
+            saveCartToStorage();
+            updateCartCount();
+            showNotification(currentLanguage === 'en' ? `✓ ${name} added to cart!` : `✓ تمت إضافة ${name} للسلة!`);
+            
+            if (document.getElementById('cartModal').classList.contains('active')) {
+                updateCartModal();
+            }
+        }
+        
+        function updateCartModal() {
+            const cartItems = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+            const totalAmount = document.getElementById('totalAmount');
+            
+            if (cart.length === 0) {
+                cartItems.innerHTML = `
+                    <div style="text-align:center;padding:40px 20px;color:#777;">
+                        <i class="fas fa-shopping-cart" style="font-size:3rem;margin-bottom:15px;opacity:0.3;"></i>
+                        <p id="emptyCartMsg">${currentLanguage === 'en' ? 'Your cart is empty' : 'سلة التسوق فارغة'}</p>
+                    </div>
+                `;
+                cartTotal.style.display = 'none';
+                return;
+            }
+            
+            let total = 0;
+            let cartHTML = '';
+            
+            cart.forEach(item => {
+                total += item.price * item.quantity;
+                cartHTML += `
+                    <div style="display:flex;align-items:center;gap:15px;padding:15px 0;border-bottom:1px solid #eee;">
+                        <img src="${item.image}" alt="${item.name}" style="width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #eee;">
+                        <div style="flex:1;">
+                            <div style="font-weight:600;margin-bottom:5px;font-size:0.95rem;">${item.name}</div>
+                            <div style="color:#1a73e8;font-weight:bold;font-size:1.1rem;">${item.price} ${currentLanguage === 'en' ? 'EGP' : 'جنيه'}</div>
+                        </div>
+                        <button onclick="removeFromCart(${item.id})" style="background:none;border:none;color:#ff4757;cursor:pointer;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            cartItems.innerHTML = cartHTML;
+            totalAmount.textContent = `${total} ${currentLanguage === 'en' ? 'EGP' : 'جنيه'}`;
+            cartTotal.style.display = 'block';
+        }
+        
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            saveCartToStorage();
+            updateCartCount();
+            updateCartModal();
+            showNotification(currentLanguage === 'en' ? 'Item removed from cart' : 'تم إزالة المنتج من السلة');
+        }
+        
+        function clearCart() {
+            cart = [];
+            saveCartToStorage();
+            updateCartCount();
+            updateCartModal();
+            showNotification(currentLanguage === 'en' ? 'Cart cleared' : 'تم تفريغ السلة');
+        }
+        
+        function checkout() {
+            if (cart.length === 0) {
+                showNotification(currentLanguage === 'en' ? 'Your cart is empty!' : 'سلة التسوق فارغة!');
+                return;
+            }
+            
+            let total = 0;
+            cart.forEach(item => total += item.price);
+            
+            showNotification(currentLanguage === 'en' 
+                ? `Order placed successfully! Total: ${total} EGP`
+                : `تم تقديم الطلب بنجاح! المجموع: ${total} جنيه`);
+            clearCart();
+            closeCartModal();
+        }
+        
+        function saveCartToStorage() {
+            localStorage.setItem('nexyraCart', JSON.stringify(cart));
+        }
+
+        const products = [
+            {
+                id: 1,
+                name: "Universal Washing Machine Drain Pump",
+                nameAr: "مضخة صرف غسالة عالمية",
+                price: 150,
+                image: "Universal Washing Machine Drain Pump.jpg.jfif",
+                category: ["popular", "laundry"],
+                rating: 4.5,
+                reviews: 128,
+                features: ["Universal compatibility", "1-year warranty", "Fast draining", "Low noise operation"],
+                featuresAr: ["توافق عالمي", "ضمان لمدة عام", "تصريف سريع", "تشغيل منخفض الضوضاء"],
+                discount: 17,
+                originalPrice: 180
+            },
+            {
+                id: 2,
+                name: "AC Fan Motor 1/2 HP Universal",
+                nameAr: "محرك مروحة مكيف 1/2 حصان عالمي",
+                price: 320,
+                image: "AC Fan Motor.jfif",
+                category: ["discount", "ac"],
+                rating: 4.0,
+                reviews: 94,
+                features: ["High efficiency", "Low power consumption", "Quiet operation", "2-year warranty"],
+                featuresAr: ["كفاءة عالية", "استهلاك طاقة منخفض", "تشغيل هادئ", "ضمان لمدة عامين"],
+                discount: 20,
+                originalPrice: 400
+            },
+            {
+                id: 3,
+                name: "Refrigerator Compressor 1/3 HP",
+                nameAr: "كمبروسر ثلاجة 1/3 حصان",
+                price: 420,
+                image: "efrigerator Compressor.jfif",
+                category: ["popular", "refrigerator"],
+                rating: 5.0,
+                reviews: 156,
+                features: ["Energy efficient", "High cooling capacity", "3-year warranty", "Easy installation"],
+                featuresAr: ["موفر للطاقة", "سعة تبريد عالية", "ضمان لمدة 3 سنوات", "تركيب سهل"],
+                discount: 0,
+                originalPrice: 420
+            },
+            {
+                id: 4,
+                name: "Oven Heating Element.jfif",
+                nameAr: "عنصر تسخين فرن 2000 واط",
+                price: 180,
+                image: "Oven Heating Element.jfif",
+                category: ["kitchen"],
+                rating: 3.5,
+                reviews: 67,
+                features: ["Fast heating", "Universal fit", "1-year warranty", "Energy efficient"],
+                featuresAr: ["تسخين سريع", "تركيب عالمي", "ضمان لمدة عام", "موفر للطاقة"],
+                discount: 0,
+                originalPrice: 180
+            },
+            {
+                id: 5,
+                name: "Washing Machine Door Lock",
+                nameAr: "قفل باب الغسالة",
+                price: 85,
+                image: "Washing Machine Door Lock.jfif",
+                category: ["laundry"],
+                rating: 4.0,
+                reviews: 89,
+                features: ["Universal compatibility", "Safety certified", "Easy installation", "6-month warranty"],
+                featuresAr: ["توافق عالمي", "معتمد للسلامة", "تركيب سهل", "ضمان 6 أشهر"],
+                discount: 0,
+                originalPrice: 85
+            },
+            {
+                id: 6,
+                name: "Universal AC Remote Control",
+                nameAr: "ريموت تحكم مكيف عالمي",
+                price: 65,
+                image: "Universal AC Remote Control.jfif",
+                category: ["discount", "ac"],
+                rating: 3.5,
+                reviews: 112,
+                features: ["Universal compatibility", "LCD display", "Battery included", "1-year warranty"],
+                featuresAr: ["توافق عالمي", "شاشة LCD", "بطارية مشمولة", "ضمان لمدة عام"],
+                discount: 19,
+                originalPrice: 80
+            }
+        ];
+
+        function loadProducts() {
+            const grid = document.getElementById('productsGrid');
+            let html = '';
+            
+            products.forEach(product => {
+                const name = currentLanguage === 'en' ? product.name : product.nameAr;
+                const features = currentLanguage === 'en' ? product.features : product.featuresAr;
+                const discountText = currentLanguage === 'en' ? 'Save' : 'وفر';
+                
+                html += `
+                    <div class="product-card" data-category="${product.category.join(' ')}">
+                        ${product.discount > 0 ? `<div class="product-badge" style="background:${product.category.includes('discount') ? '#28a745' : '#ff8c1a'}">${currentLanguage === 'en' ? (product.category.includes('popular') ? 'Bestseller' : 'Save ' + product.discount + '%') : (product.category.includes('popular') ? 'الأكثر مبيعاً' : 'وفر ' + product.discount + '%')}</div>` : ''}
+                        <div class="product-image-container">
+                            <img src="${product.image}" alt="${name}" class="product-image">
+                        </div>
+                        <div class="product-info">
+                            <h3 class="product-title">${name}</h3>
+                            <div class="product-rating">
+                                <div class="stars">
+                                    ${getStarRating(product.rating)}
+                                </div>
+                                <span class="rating-count">(${product.reviews} ${currentLanguage === 'en' ? 'reviews' : 'تقييم'})</span>
+                            </div>
+                            <div class="product-price">
+                                <span class="current-price">${product.price} ${currentLanguage === 'en' ? 'EGP' : 'جنيه'}</span>
+                                ${product.discount > 0 ? `
+                                    <span class="original-price">${product.originalPrice} ${currentLanguage === 'en' ? 'EGP' : 'جنيه'}</span>
+                                    <span class="discount">${discountText} ${product.discount}%</span>
+                                ` : ''}
+                            </div>
+                            <ul class="product-features">
+                                ${features.map(feature => `<li>${feature}</li>`).join('')}
+                            </ul>
+                            <button class="add-to-cart-btn" onclick="addToCart('${name}', ${product.price}, '${product.image}')">
+                                <i class="fas fa-cart-plus"></i> ${currentLanguage === 'en' ? 'Add to Cart' : 'أضف للسلة'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            grid.innerHTML = html;
+        }
+
+        function getStarRating(rating) {
+            let stars = '';
+            const fullStars = Math.floor(rating);
+            const hasHalfStar = rating % 1 >= 0.5;
+            
+            for (let i = 0; i < fullStars; i++) {
+                stars += '<i class="fas fa-star"></i>';
+            }
+            if (hasHalfStar) {
+                stars += '<i class="fas fa-star-half-alt"></i>';
+            }
+            const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+            for (let i = 0; i < emptyStars; i++) {
+                stars += '<i class="far fa-star"></i>';
+            }
+            
+            return stars;
+        }
+
+        function filterProducts(category) {
+            const products = document.querySelectorAll('.product-card');
+            const tags = document.querySelectorAll('.tag');
+            
+            tags.forEach(tag => tag.classList.remove('active'));
+            document.querySelector(`.tag[onclick="filterProducts('${category}')"]`).classList.add('active');
+            
+            products.forEach(product => {
+                if (category === 'all') {
+                    product.style.display = 'block';
+                } else {
+                    const productCategory = product.getAttribute('data-category');
+                    if (productCategory.includes(category)) {
+                        product.style.display = 'block';
+                    } else {
+                        product.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        const technicians = [
+            {
+                id: 1,
+                name: "Ahmed Mohamed",
+                title: "AC & Refrigeration Expert",
+                titleAr: "خبير تكييف وتبريد",
+                rating: 4.9,
+                reviews: 247,
+                specialties: ["Air Conditioners", "Refrigerators", "Freezers", "Water Coolers"],
+                specialtiesAr: ["مكيفات الهواء", "الثلاجات", "المجمدات", "مبرادات المياه"],
+                experience: "15 years",
+                experienceAr: "15 سنة",
+                responseTime: "1-2 hours",
+                responseTimeAr: "1-2 ساعة",
+                completedJobs: 1247,
+                rate: 250,
+                reviewsList: [
+                    {rating: 5, comment: "Excellent work! Fixed my AC in no time.", commentAr: "عمل ممتاز! أصلح المكيف في وقت قياسي."},
+                    {rating: 5, comment: "Very professional and knowledgeable.", commentAr: "محترف جداً وذو معرفة واسعة."}
+                ]
+            },
+            {
+                id: 2,
+                name: "Mahmoud Hassan",
+                title: "Washing Machine Specialist",
+                titleAr: "متخصص غسالات",
+                rating: 4.7,
+                reviews: 189,
+                specialties: ["Washing Machines", "Dryers", "Dishwashers"],
+                specialtiesAr: ["الغسالات", "المجففات", "غسالات الصحون"],
+                experience: "12 years",
+                experienceAr: "12 سنة",
+                responseTime: "2-3 hours",
+                responseTimeAr: "2-3 ساعات",
+                completedJobs: 892,
+                rate: 200,
+                reviewsList: [
+                    {rating: 5, comment: "Fixed my washing machine perfectly.", commentAr: "أصلح الغسالة بشكل مثالي."},
+                    {rating: 4, comment: "Good service, fair price.", commentAr: "خدمة جيدة، سعر معقول."}
+                ]
+            },
+            {
+                id: 3,
+                name: "Mohamed Ali",
+                title: "Kitchen Appliances Expert",
+                titleAr: "خبير أجهزة المطبخ",
+                rating: 4.8,
+                reviews: 156,
+                specialties: ["Ovens", "Microwaves", "Stoves", "Dishwashers"],
+                specialtiesAr: ["الأفران", "الميكروويف", "المواقد", "غسالات الصحون"],
+                experience: "10 years",
+                experienceAr: "10 سنوات",
+                responseTime: "Same day",
+                responseTimeAr: "نفس اليوم",
+                completedJobs: 745,
+                rate: 180,
+                reviewsList: [
+                    {rating: 5, comment: "Fixed my oven quickly and efficiently.", commentAr: "أصلح الفرن بسرعة وكفاءة."},
+                    {rating: 5, comment: "Highly recommended!", commentAr: "موصى به بشدة!"}
+                ]
+            },
+            {
+                id: 4,
+                name: "Karim Farouk",
+                title: "General Appliance Technician",
+                titleAr: "فني أجهزة عام",
+                rating: 4.6,
+                reviews: 214,
+                specialties: ["All Home Appliances", "Quick Repairs", "Maintenance"],
+                specialtiesAr: ["جميع الأجهزة المنزلية", "الإصلاحات السريعة", "الصيانة"],
+                experience: "8 years",
+                experienceAr: "8 سنوات",
+                responseTime: "1-3 hours",
+                responseTimeAr: "1-3 ساعات",
+                completedJobs: 1023,
+                rate: 150,
+                reviewsList: [
+                    {rating: 4, comment: "Versatile and reliable technician.", commentAr: "فني متعدد المهارات وموثوق."},
+                    {rating: 5, comment: "Fixed multiple appliances in one visit.", commentAr: "أصلح عدة أجهزة في زيارة واحدة."}
+                ]
+            }
+        ];
+
+        function loadTechnicians() {
+            const grid = document.getElementById('techniciansGrid');
+            let html = '';
+            
+            technicians.forEach(tech => {
+                const name = tech.name;
+                const title = currentLanguage === 'en' ? tech.title : tech.titleAr;
+                const specialties = currentLanguage === 'en' ? tech.specialties : tech.specialtiesAr;
+                const experience = currentLanguage === 'en' ? tech.experience : tech.experienceAr;
+                const responseTime = currentLanguage === 'en' ? tech.responseTime : tech.responseTimeAr;
+                const reviewsText = currentLanguage === 'en' ? 'reviews' : 'تقييم';
+                const experienceText = currentLanguage === 'en' ? 'Experience' : 'الخبرة';
+                const responseText = currentLanguage === 'en' ? 'Response Time' : 'وقت الاستجابة';
+                const completedText = currentLanguage === 'en' ? 'Jobs Completed' : 'مهمة مكتملة';
+                const bookText = currentLanguage === 'en' ? 'Book Now' : 'احجز الآن';
+                const specialtiesText = currentLanguage === 'en' ? 'Specialties' : 'التخصصات';
+                const reviewsTitle = currentLanguage === 'en' ? 'Recent Reviews' : 'آخر التقييمات';
+                
+                html += `
+                    <div class="technician-card">
+                        <div class="technician-header">
+                            <div class="technician-badge">${tech.rating.toFixed(1)}</div>
+                            <div class="technician-avatar">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="technician-name">${name}</div>
+                            <div class="technician-title">${title}</div>
+                            <div class="technician-rating">
+                                <div class="stars">
+                                    ${getStarRating(tech.rating)}
+                                </div>
+                                <span class="rating-count">${tech.reviews} ${reviewsText}</span>
+                            </div>
+                        </div>
+                        <div class="technician-details">
+                            <div class="technician-info">
+                                <div class="info-item">
+                                    <i class="fas fa-briefcase"></i>
+                                    <span>${experienceText}: ${experience}</span>
+                                </div>
+                                <div class="info-item">
+                                    <i class="fas fa-clock"></i>
+                                    <span>${responseText}: ${responseTime}</span>
+                                </div>
+                                <div class="info-item">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>${completedText}: ${tech.completedJobs}</span>
+                                </div>
+                                <div class="info-item">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                    <span>${currentLanguage === 'en' ? 'Service Rate' : 'سعر الخدمة'}: ${tech.rate} ${currentLanguage === 'en' ? 'EGP' : 'جنيه'}</span>
+                                </div>
+                            </div>
+                            <div class="technician-specialties">
+                                <div class="specialty-title">${specialtiesText}</div>
+                                <div class="specialty-tags">
+                                    ${specialties.map(spec => `<span class="specialty-tag">${spec}</span>`).join('')}
+                                </div>
+                            </div>
+                            <div class="technician-reviews">
+                                <div class="specialty-title">${reviewsTitle}</div>
+                                ${tech.reviewsList.map(review => `
+                                    <div class="review-item">
+                                        <div class="stars">${getStarRating(review.rating)}</div>
+                                        <div class="review-text">${currentLanguage === 'en' ? review.comment : review.commentAr}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button class="book-technician-btn" onclick="bookTechnician(${tech.id})">
+                                <i class="fas fa-calendar-check"></i> ${bookText}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            grid.innerHTML = html;
+            initMap();
+        }
+
+        function bookTechnician(techId) {
+            const tech = technicians.find(t => t.id === techId);
+            const techName = tech.name;
+            showNotification(currentLanguage === 'en' 
+                ? `Booking request sent to ${techName}! We'll contact you soon.`
+                : `تم إرسال طلب الحجز إلى ${techName}! سنتواصل معك قريباً.`);
+        }
+
+        let map;
+        let markers = [];
+
+        function initMap() {
+            if (map) {
+                map.remove();
+            }
+            
+            map = L.map('techniciansMap').setView([30.0444, 31.2357], 12);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            markers.forEach(marker => marker.remove());
+            markers = [];
+            
+            const techLocations = [
+                {lat: 30.0444, lng: 31.2357, techId: 1},
+                {lat: 30.0346, lng: 31.2243, techId: 2},
+                {lat: 30.0542, lng: 31.2451, techId: 3},
+                {lat: 30.0648, lng: 31.2159, techId: 4},
+                {lat: 30.0241, lng: 31.2055, techId: 1},
+                {lat: 30.0745, lng: 31.2553, techId: 2},
+                {lat: 30.0143, lng: 31.1957, techId: 3},
+                {lat: 30.0842, lng: 31.2651, techId: 4}
+            ];
+            
+            techLocations.forEach(location => {
+                const tech = technicians.find(t => t.id === location.techId);
+                const marker = L.marker([location.lat, location.lng])
+                    .addTo(map)
+                    .bindPopup(`<b>${tech.name}</b><br>${currentLanguage === 'en' ? tech.title : tech.titleAr}<br>⭐ ${tech.rating.toFixed(1)}`)
+                    .on('click', () => {
+                        document.querySelectorAll('.technician-item').forEach(item => item.classList.remove('active'));
+                        document.querySelector(`.technician-item[data-tech-id="${tech.id}"]`)?.classList.add('active');
+                    });
+                markers.push(marker);
+            });
+            
+            const userMarker = L.marker([30.0444, 31.2357], {
+                icon: L.icon({
+                    iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34]
+                })
+            }).addTo(map)
+            .bindPopup('<b>Your Location</b>')
+            .openPopup();
+            
+            updateTechniciansList();
+        }
+
+        function updateTechniciansList() {
+            const list = document.getElementById('techniciansList');
+            let html = `<h3 style="margin-bottom:20px;">${currentLanguage === 'en' ? 'Available Technicians' : 'الفنيون المتاحون'}</h3>`;
+            
+            technicians.forEach(tech => {
+                const distance = Math.floor(Math.random() * 5) + 1;
+                html += `
+                    <div class="technician-item" data-tech-id="${tech.id}" onclick="focusOnTechnician(${tech.id})">
+                        <div style="font-weight:600;margin-bottom:5px;">${tech.name}</div>
+                        <div style="color:#666;font-size:0.9rem;margin-bottom:8px;">${currentLanguage === 'en' ? tech.title : tech.titleAr}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <div class="stars">${getStarRating(tech.rating)}</div>
+                            <div style="color:#666;font-size:0.9rem;">${distance} ${currentLanguage === 'en' ? 'km away' : 'كم'}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            list.innerHTML = html;
+        }
+
+        function focusOnTechnician(techId) {
+            const techLocations = [
+                {lat: 30.0444, lng: 31.2357, techId: 1},
+                {lat: 30.0346, lng: 31.2243, techId: 2},
+                {lat: 30.0542, lng: 31.2451, techId: 3},
+                {lat: 30.0648, lng: 31.2159, techId: 4}
+            ];
+            
+            const location = techLocations.find(loc => loc.techId === techId);
+            if (location) {
+                map.setView([location.lat, location.lng], 14);
+                document.querySelectorAll('.technician-item').forEach(item => item.classList.remove('active'));
+                document.querySelector(`.technician-item[data-tech-id="${techId}"]`).classList.add('active');
+            }
+        }
+
+        const problemResponses = {
+            'washing machine': {
+                issue: "Drain Pump Blockage",
+                issueAr: "انسداد مضخة الصرف",
+                part: "Drain Pump",
+                partAr: "مضخة صرف",
+                cost: "150 EGP",
+                costAr: "150 جنيه",
+                tips: "Check for debris in the pump. Clean the filter regularly.",
+                tipsAr: "افحص المضخة عن وجود عوائق. نظف الفلتر بانتظام."
+            },
+            'refrigerator': {
+                issue: "Compressor Failure",
+                issueAr: "عطل في الكمبروسر",
+                part: "Refrigerator Compressor",
+                partAr: "كمبروسر ثلاجة",
+                cost: "450 EGP",
+                costAr: "450 جنيه",
+                tips: "Check power supply and thermostat settings before replacing compressor.",
+                tipsAr: "افحص مصدر الطاقة وإعدادات الترموستات قبل استبدال الكمبروسر."
+            },
+            'air conditioner': {
+                issue: "AC Fan Motor Issue",
+                issueAr: "مشكلة في محرك مروحة المكيف",
+                part: "AC Fan Motor",
+                partAr: "محرك مروحة مكيف",
+                cost: "350 EGP",
+                costAr: "350 جنيه",
+                tips: "Clean the fan blades and check capacitor before replacing motor.",
+                tipsAr: "نظف ريش المروحة وافحص المكثف قبل استبدال المحرك."
+            }
+        };
+
+        function showNotification(message) {
+            const existing = document.querySelector('.notification');
+            if (existing) existing.remove();
+            
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = currentLanguage === 'en' ? 'slideOutRight 0.3s ease' : 'slideOutLeft 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                window.scrollTo({
+                    top: section.offsetTop - 80,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        function closeCartModal() {
+            document.getElementById('cartModal').classList.remove('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            switchLanguage('en');
+            
+            initCart();
+            loadProducts();
+            loadTechnicians();
+            
+            const cartIcon = document.getElementById('cartIcon');
+            const cartModal = document.getElementById('cartModal');
+            const closeCart = document.getElementById('closeCart');
+            
+            cartIcon.addEventListener('click', () => {
+                cartModal.classList.toggle('active');
+                updateCartModal();
+            });
+            
+            closeCart.addEventListener('click', () => {
+                cartModal.classList.remove('active');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!cartModal.contains(e.target) && !cartIcon.contains(e.target) && cartModal.classList.contains('active')) {
+                    cartModal.classList.remove('active');
+                }
+            });
+            
+            const chatInput = document.getElementById('chatInput');
+            const sendMessageBtn = document.getElementById('sendMessage');
+            const chatMessages = document.getElementById('chatMessages');
+            
+            function sendMessage() {
+                const message = chatInput.value.trim();
+                if (!message) return;
+                
+                addMessage(message, 'user');
+                chatInput.value = '';
+                
+                setTimeout(() => {
+                    let response = currentLanguage === 'en' 
+                        ? "I understand you're having appliance issues. Could you specify which appliance? (e.g., washing machine, refrigerator, etc.)"
+                        : "أفهم أن لديك مشاكل في الأجهزة. هل يمكنك تحديد الجهاز؟ (مثال: غسالة، ثلاجة، إلخ)";
+                    
+                    for (const appliance in problemResponses) {
+                        if (message.toLowerCase().includes(appliance)) {
+                            const diagnosis = problemResponses[appliance];
+                            response = currentLanguage === 'en'
+                                ? `For your ${appliance}, it might be a ${diagnosis.issue.toLowerCase()}. I'll generate a report for you.`
+                                : `بالنسبة لـ${appliance} خاصتك، قد يكون هناك ${diagnosis.issueAr.toLowerCase()}. سأقوم بإنشاء تقرير لك.`;
+                            
+                            updateDiagnosisReport(diagnosis);
+                            break;
+                        }
+                    }
+                    
+                    if (message.toLowerCase().includes('drain') && message.toLowerCase().includes('washing')) {
+                        const diagnosis = problemResponses['washing machine'];
+                        response = currentLanguage === 'en'
+                            ? "It might be a clogged drain pump. I'll generate a report for you."
+                            : "قد يكون هناك انسداد في مضخة الصرف. سأقوم بإنشاء تقرير لك.";
+                        updateDiagnosisReport(diagnosis);
+                    }
+                    
+                    addMessage(response, 'bot');
+                }, 1000);
+            }
+            
+            function addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${sender}-message`;
+                messageDiv.textContent = text;
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            function updateDiagnosisReport(diagnosis) {
+                document.getElementById('issueValue').textContent = currentLanguage === 'en' ? diagnosis.issue : diagnosis.issueAr;
+                document.getElementById('partValue').textContent = currentLanguage === 'en' ? diagnosis.part : diagnosis.partAr;
+                document.getElementById('costValue').textContent = currentLanguage === 'en' ? diagnosis.cost : diagnosis.costAr;
+                document.getElementById('tipsValue').textContent = currentLanguage === 'en' ? diagnosis.tips : diagnosis.tipsAr;
+            }
+            
+            sendMessageBtn.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+            
+            setTimeout(() => {
+                addMessage(currentLanguage === 'en' ? "My washing machine won't drain water." : "غسالتي لا تصرف الماء.", 'user');
+                setTimeout(() => {
+                    addMessage(currentLanguage === 'en' 
+                        ? "It might be a clogged drain pump. I'll generate a report for you." 
+                        : "قد يكون هناك انسداد في مضخة الصرف. سأقوم بإنشاء تقرير لك.", 'bot');
+                    updateDiagnosisReport(problemResponses['washing machine']);
+                }, 1000);
+            }, 1500);
+            
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const sectionId = this.getAttribute('href');
+                    if (sectionId === '#') return;
+                    
+                    const section = document.querySelector(sectionId);
+                    if (section) {
+                        window.scrollTo({
+                            top: section.offsetTop - 80,
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
